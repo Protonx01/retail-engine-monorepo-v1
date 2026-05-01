@@ -18,6 +18,7 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+.agents/
 
 # Environment variables
 .env
