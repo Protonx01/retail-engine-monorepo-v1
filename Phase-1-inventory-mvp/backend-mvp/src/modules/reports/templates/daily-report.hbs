@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Report</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; color: #333; }
+        .header { text-align: center; margin-bottom: 40px; border-bottom: 2px solid #333; padding-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 24px; }
+        .header p { margin: 5px 0; color: #666; }
+        .summary { display: flex; justify-content: space-between; margin-bottom: 40px; }
+        .summary-box { background: #f9f9f9; padding: 20px; border-radius: 5px; width: 30%; text-align: center; border: 1px solid #ddd; }
+        .summary-box h3 { margin: 0 0 10px 0; font-size: 16px; color: #555; }
+        .summary-box p { margin: 0; font-size: 24px; font-weight: bold; color: #222; }
+        .details { margin-top: 40px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f2f2f2; font-weight: bold; }
+        .footer { text-align: center; margin-top: 60px; font-size: 12px; color: #999; border-top: 1px solid #eee; padding-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Daily Sales & Inventory Report</h1>
+        <p>Location ID: {{locationId}} | Date: {{date}}</p>
+    </div>
+
+    <div class="summary">
+        <div class="summary-box">
+            <h3>Total Sales</h3>
+            <p>${{totalSales}}</p>
+        </div>
+        <div class="summary-box">
+            <h3>Net Profit</h3>
+            <p>${{netProfit}}</p>
+        </div>
+        <div class="summary-box">
+            <h3>Total Orders</h3>
+            <p>{{totalOrders}}</p>
+        </div>
+    </div>
+
+    <div class="details">
+        <h2>Report Summary</h2>
+        <table>
+            <tr>
+                <th>Metric</th>
+                <th>Value</th>
+            </tr>
+            <tr>
+                <td>Total Cost</td>
+                <td>${{totalCost}}</td>
+            </tr>
+            <tr>
+                <td>Gross Profit</td>
+                <td>${{grossProfit}}</td>
+            </tr>
+            <tr>
+                <td>Shrinkage Loss</td>
+                <td>${{shrinkageLoss}}</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="footer">
+        <p>Generated automatically by Retail Platform | {{timestamp}}</p>
+    </div>
+</body>
+</html>

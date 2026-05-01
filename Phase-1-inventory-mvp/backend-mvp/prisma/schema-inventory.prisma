@@ -1,0 +1,526 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/@prisma/inventory-client"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("INVENTORY_DB_URL")
+}
+
+model Location {
+  id        BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String    @db.VarChar(100)
+  type      String    @db.VarChar(20)
+  address   String?   @db.Text
+  city      String?   @db.VarChar(100)
+  state     String?   @db.VarChar(100)
+  gstin     String?   @db.VarChar(20)
+  isActive  Boolean   @default(true) @map("is_active")
+  createdBy BigInt    @map("created_by") @db.UnsignedBigInt
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.DateTime(0)
+  deletedAt DateTime? @map("deleted_at") @db.DateTime(0)
+
+  productPrices      ProductPrice[]
+  priceHistory       PriceHistory[]
+  stock              Stock[]
+  lowStockThresholds LowStockThreshold[]
+  lowStockAlerts     LowStockAlert[]
+  purchaseOrders     PurchaseOrder[]
+  grns               GoodsReceivedNote[]
+  transfersFrom      StockTransfer[]       @relation("TransferFrom")
+  transfersTo        StockTransfer[]       @relation("TransferTo")
+  adjustments        StockAdjustment[]
+  returns            PurchaseReturn[]
+  ledgerEntries      LedgerEntry[]
+
+  @@map("locations")
+}
+
+model Supplier {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name             String    @db.VarChar(150)
+  contactPerson    String?   @map("contact_person") @db.VarChar(100)
+  phone            String?   @db.VarChar(20)
+  email            String?   @db.VarChar(150)
+  address          String?   @db.Text
+  city             String?   @db.VarChar(100)
+  state            String?   @db.VarChar(100)
+  gstin            String?   @db.VarChar(20)
+  paymentTermsDays Int?      @map("payment_terms_days")
+  notes            String?   @db.Text
+  isActive         Boolean   @default(true) @map("is_active")
+  createdBy        BigInt    @map("created_by") @db.UnsignedBigInt
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.DateTime(0)
+  deletedAt        DateTime? @map("deleted_at") @db.DateTime(0)
+
+  purchaseOrders PurchaseOrder[]
+  returns        PurchaseReturn[]
+
+  @@map("suppliers")
+}
+
+model Customer {
+  id              BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name            String    @db.VarChar(150)
+  type            String    @db.VarChar(20)
+  phone           String?   @db.VarChar(20)
+  email           String?   @db.VarChar(150)
+  gstin           String?   @db.VarChar(20)
+  billingAddress  String?   @map("billing_address") @db.Text
+  shippingAddress String?   @map("shipping_address") @db.Text
+  creditLimit     Decimal   @default(0.00) @map("credit_limit") @db.Decimal(10, 2)
+  notes           String?   @db.Text
+  isActive        Boolean   @default(true) @map("is_active")
+  createdBy       BigInt    @map("created_by") @db.UnsignedBigInt
+  createdAt       DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.DateTime(0)
+  deletedAt       DateTime? @map("deleted_at") @db.DateTime(0)
+
+  @@map("customers")
+}
+
+model Category {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name       String    @db.VarChar(100)
+  parentId   BigInt?   @map("parent_id") @db.UnsignedBigInt
+  parent     Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children   Category[] @relation("CategoryHierarchy")
+  taxRuleId  BigInt?   @map("tax_rule_id") @db.UnsignedBigInt
+  taxRule    TaxRule?  @relation(fields: [taxRuleId], references: [id])
+  createdBy  BigInt    @map("created_by") @db.UnsignedBigInt
+  createdAt  DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.DateTime(0)
+  deletedAt  DateTime? @map("deleted_at") @db.DateTime(0)
+
+  products             Product[]
+  priceIncrementRules  PriceIncrementRule[]
+  discountRules        DiscountRule[]
+
+  @@map("categories")
+}
+
+model TaxRule {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String   @db.VarChar(100)
+  cgstRate  Decimal  @map("cgst_rate") @db.Decimal(5, 2)
+  sgstRate  Decimal  @map("sgst_rate") @db.Decimal(5, 2)
+  igstRate  Decimal  @map("igst_rate") @db.Decimal(5, 2)
+  cessRate  Decimal  @default(0.00) @map("cess_rate") @db.Decimal(5, 2)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdBy BigInt   @map("created_by") @db.UnsignedBigInt
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(0)
+
+  categories Category[]
+  products   Product[]
+
+  @@map("tax_rules")
+}
+
+model Product {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name        String    @db.VarChar(200)
+  description String?   @db.Text
+  categoryId  BigInt    @map("category_id") @db.UnsignedBigInt
+  category    Category  @relation(fields: [categoryId], references: [id])
+  taxRuleId   BigInt?   @map("tax_rule_id") @db.UnsignedBigInt
+  taxRule     TaxRule?  @relation(fields: [taxRuleId], references: [id])
+  baseCost    Decimal   @map("base_cost") @db.Decimal(10, 2)
+  hsnCode     String?   @map("hsn_code") @db.VarChar(20)
+  imageUrl    String?   @map("image_url") @db.VarChar(500)
+  isActive    Boolean   @default(true) @map("is_active")
+  createdBy   BigInt    @map("created_by") @db.UnsignedBigInt
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(0)
+  deletedAt   DateTime? @map("deleted_at") @db.DateTime(0)
+
+  skuVariants   SkuVariant[]
+  discountRules DiscountRule[]
+
+  @@map("products")
+}
+
+model SkuVariant {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  productId    BigInt    @map("product_id") @db.UnsignedBigInt
+  product      Product   @relation(fields: [productId], references: [id])
+  skuCode      String    @unique @map("sku_code") @db.VarChar(100)
+  variantName  String    @map("variant_name") @db.VarChar(100)
+  unitType     String    @map("unit_type") @db.VarChar(30)
+  unitsPerPack Decimal   @map("units_per_pack") @db.Decimal(10, 3)
+  barcode      String?   @unique @db.VarChar(100)
+  weightGrams  Decimal?  @map("weight_grams") @db.Decimal(10, 2)
+  isActive     Boolean   @default(true) @map("is_active")
+  createdBy    BigInt    @map("created_by") @db.UnsignedBigInt
+  createdAt    DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.DateTime(0)
+  deletedAt    DateTime? @map("deleted_at") @db.DateTime(0)
+
+  productPrices       ProductPrice[]
+  priceHistory        PriceHistory[]
+  priceIncrementRules PriceIncrementRule[]
+  stock               Stock[]
+  lowStockThresholds  LowStockThreshold[]
+  lowStockAlerts      LowStockAlert[]
+  poItems             PurchaseOrderItem[]
+  grnItems            GrnItem[]
+  transferItems       StockTransferItem[]
+  adjustmentItems     StockAdjustmentItem[]
+  returnItems         PurchaseReturnItem[]
+  ledgerEntries       LedgerEntry[]
+
+  @@map("sku_variants")
+}
+
+model ProductPrice {
+  id           BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  skuVariantId BigInt     @map("sku_variant_id") @db.UnsignedBigInt
+  skuVariant   SkuVariant @relation(fields: [skuVariantId], references: [id])
+  locationId   BigInt?    @map("location_id") @db.UnsignedBigInt
+  location     Location?  @relation(fields: [locationId], references: [id])
+  channel      String     @db.VarChar(20)
+  price        Decimal    @db.Decimal(10, 2)
+  marginPct    Decimal?   @map("margin_pct") @db.Decimal(5, 2)
+  minQuantity  Int        @default(1) @map("min_quantity")
+  updatedBy    BigInt     @map("updated_by") @db.UnsignedBigInt
+  createdAt    DateTime   @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.DateTime(0)
+
+  @@unique([skuVariantId, locationId, channel, minQuantity])
+  @@map("product_prices")
+}
+
+model PriceHistory {
+  id           BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  skuVariantId BigInt     @map("sku_variant_id") @db.UnsignedBigInt
+  skuVariant   SkuVariant @relation(fields: [skuVariantId], references: [id])
+  locationId   BigInt?    @map("location_id") @db.UnsignedBigInt
+  location     Location?  @relation(fields: [locationId], references: [id])
+  channel      String     @db.VarChar(20)
+  oldPrice     Decimal    @map("old_price") @db.Decimal(10, 2)
+  newPrice     Decimal    @map("new_price") @db.Decimal(10, 2)
+  changeReason String?    @map("change_reason") @db.VarChar(255)
+  changeType   String     @map("change_type") @db.VarChar(20)
+  changedBy    BigInt     @map("changed_by") @db.UnsignedBigInt
+  createdAt    DateTime   @default(now()) @map("created_at") @db.DateTime(0)
+
+  @@map("price_history")
+}
+
+model PriceIncrementRule {
+  id             BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  name           String      @db.VarChar(150)
+  skuVariantId   BigInt?     @map("sku_variant_id") @db.UnsignedBigInt
+  skuVariant     SkuVariant? @relation(fields: [skuVariantId], references: [id])
+  categoryId     BigInt?     @map("category_id") @db.UnsignedBigInt
+  category       Category?   @relation(fields: [categoryId], references: [id])
+  channel        String      @db.VarChar(20)
+  incrementType  String      @map("increment_type") @db.VarChar(20)
+  incrementValue Decimal     @map("increment_value") @db.Decimal(10, 2)
+  cronExpression String      @map("cron_expression") @db.VarChar(100)
+  maxPriceCap    Decimal?    @map("max_price_cap") @db.Decimal(10, 2)
+  isActive       Boolean     @default(true) @map("is_active")
+  lastRunAt      DateTime?   @map("last_run_at") @db.DateTime(0)
+  nextRunAt      DateTime?   @map("next_run_at") @db.DateTime(0)
+  createdBy      BigInt      @map("created_by") @db.UnsignedBigInt
+  createdAt      DateTime    @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.DateTime(0)
+
+  @@map("price_increment_rules")
+}
+
+model Stock {
+  id                BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  skuVariantId      BigInt     @map("sku_variant_id") @db.UnsignedBigInt
+  skuVariant        SkuVariant @relation(fields: [skuVariantId], references: [id])
+  locationId        BigInt     @map("location_id") @db.UnsignedBigInt
+  location          Location   @relation(fields: [locationId], references: [id])
+  quantityOnHand    Decimal    @map("quantity_on_hand") @db.Decimal(10, 3)
+  quantityReserved  Decimal    @default(0.000) @map("quantity_reserved") @db.Decimal(10, 3)
+  quantityAvailable Decimal    @map("quantity_available") @db.Decimal(10, 3)
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.DateTime(0)
+
+  @@unique([skuVariantId, locationId])
+  @@map("stock")
+}
+
+model LowStockThreshold {
+  id                BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  skuVariantId      BigInt     @map("sku_variant_id") @db.UnsignedBigInt
+  skuVariant        SkuVariant @relation(fields: [skuVariantId], references: [id])
+  locationId        BigInt     @map("location_id") @db.UnsignedBigInt
+  location          Location   @relation(fields: [locationId], references: [id])
+  thresholdQuantity Decimal    @map("threshold_quantity") @db.Decimal(10, 3)
+  createdBy         BigInt     @map("created_by") @db.UnsignedBigInt
+  createdAt         DateTime   @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.DateTime(0)
+
+  @@unique([skuVariantId, locationId])
+  @@map("low_stock_thresholds")
+}
+
+model LowStockAlert {
+  id                BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  skuVariantId      BigInt     @map("sku_variant_id") @db.UnsignedBigInt
+  skuVariant        SkuVariant @relation(fields: [skuVariantId], references: [id])
+  locationId        BigInt     @map("location_id") @db.UnsignedBigInt
+  location          Location   @relation(fields: [locationId], references: [id])
+  quantityAtTrigger Decimal    @map("quantity_at_trigger") @db.Decimal(10, 3)
+  thresholdQuantity Decimal    @map("threshold_quantity") @db.Decimal(10, 3)
+  status            String     @db.VarChar(20)
+  acknowledgedBy    BigInt?    @map("acknowledged_by") @db.UnsignedBigInt
+  acknowledgedAt    DateTime?  @map("acknowledged_at") @db.DateTime(0)
+  resolvedAt        DateTime?  @map("resolved_at") @db.DateTime(0)
+  createdAt         DateTime   @default(now()) @map("created_at") @db.DateTime(0)
+
+  @@map("low_stock_alerts")
+}
+
+model PurchaseOrder {
+  id                    BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  poNumber              String    @unique @map("po_number") @db.VarChar(50)
+  supplierId            BigInt    @map("supplier_id") @db.UnsignedBigInt
+  supplier              Supplier  @relation(fields: [supplierId], references: [id])
+  destinationLocationId BigInt    @map("destination_location_id") @db.UnsignedBigInt
+  destinationLocation   Location  @relation(fields: [destinationLocationId], references: [id])
+  status                String    @db.VarChar(20)
+  expectedDeliveryDate  DateTime? @map("expected_delivery_date") @db.Date
+  notes                 String?   @db.Text
+  totalAmount           Decimal   @map("total_amount") @db.Decimal(12, 2)
+  createdBy             BigInt    @map("created_by") @db.UnsignedBigInt
+  approvedBy            BigInt?   @map("approved_by") @db.UnsignedBigInt
+  approvedAt            DateTime? @map("approved_at") @db.DateTime(0)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.DateTime(0)
+  deletedAt             DateTime? @map("deleted_at") @db.DateTime(0)
+
+  items PurchaseOrderItem[]
+  grns  GoodsReceivedNote[]
+
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id               BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  purchaseOrderId  BigInt        @map("purchase_order_id") @db.UnsignedBigInt
+  purchaseOrder    PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+  skuVariantId     BigInt        @map("sku_variant_id") @db.UnsignedBigInt
+  skuVariant       SkuVariant    @relation(fields: [skuVariantId], references: [id])
+  orderedQuantity  Decimal       @map("ordered_quantity") @db.Decimal(10, 3)
+  receivedQuantity Decimal       @default(0.000) @map("received_quantity") @db.Decimal(10, 3)
+  unitCost         Decimal       @map("unit_cost") @db.Decimal(10, 2)
+  lineTotal        Decimal       @map("line_total") @db.Decimal(12, 2)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.DateTime(0)
+
+  grnItems GrnItem[]
+
+  @@map("purchase_order_items")
+}
+
+model GoodsReceivedNote {
+  id                    BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  grnNumber             String        @unique @map("grn_number") @db.VarChar(50)
+  purchaseOrderId       BigInt        @map("purchase_order_id") @db.UnsignedBigInt
+  purchaseOrder         PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+  locationId            BigInt        @map("location_id") @db.UnsignedBigInt
+  location              Location      @relation(fields: [locationId], references: [id])
+  receivedBy            BigInt        @map("received_by") @db.UnsignedBigInt
+  supplierInvoiceNumber String?       @map("supplier_invoice_number") @db.VarChar(100)
+  notes                 String?       @db.Text
+  status                String        @db.VarChar(20)
+  createdAt             DateTime      @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.DateTime(0)
+
+  items   GrnItem[]
+  returns PurchaseReturn[]
+
+  @@map("goods_received_notes")
+}
+
+model GrnItem {
+  id                  BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  grnId               BigInt            @map("grn_id") @db.UnsignedBigInt
+  grn                 GoodsReceivedNote @relation(fields: [grnId], references: [id])
+  purchaseOrderItemId BigInt            @map("purchase_order_item_id") @db.UnsignedBigInt
+  purchaseOrderItem   PurchaseOrderItem @relation(fields: [purchaseOrderItemId], references: [id])
+  skuVariantId        BigInt            @map("sku_variant_id") @db.UnsignedBigInt
+  skuVariant          SkuVariant        @relation(fields: [skuVariantId], references: [id])
+  receivedQuantity    Decimal           @map("received_quantity") @db.Decimal(10, 3)
+  rejectedQuantity    Decimal           @default(0.000) @map("rejected_quantity") @db.Decimal(10, 3)
+  unitCost            Decimal           @map("unit_cost") @db.Decimal(10, 2)
+  createdAt           DateTime          @default(now()) @map("created_at") @db.DateTime(0)
+
+  @@map("grn_items")
+}
+
+model StockTransfer {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  transferNumber String    @unique @map("transfer_number") @db.VarChar(50)
+  fromLocationId BigInt    @map("from_location_id") @db.UnsignedBigInt
+  fromLocation   Location  @relation("TransferFrom", fields: [fromLocationId], references: [id])
+  toLocationId   BigInt    @map("to_location_id") @db.UnsignedBigInt
+  toLocation     Location  @relation("TransferTo", fields: [toLocationId], references: [id])
+  status         String    @db.VarChar(20)
+  notes          String?   @db.Text
+  requestedBy    BigInt    @map("requested_by") @db.UnsignedBigInt
+  approvedBy     BigInt?   @map("approved_by") @db.UnsignedBigInt
+  approvedAt     DateTime? @map("approved_at") @db.DateTime(0)
+  dispatchedAt   DateTime? @map("dispatched_at") @db.DateTime(0)
+  completedAt    DateTime? @map("completed_at") @db.DateTime(0)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.DateTime(0)
+
+  items StockTransferItem[]
+
+  @@map("stock_transfers")
+}
+
+model StockTransferItem {
+  id                 BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  transferId         BigInt        @map("transfer_id") @db.UnsignedBigInt
+  transfer           StockTransfer @relation(fields: [transferId], references: [id])
+  skuVariantId       BigInt        @map("sku_variant_id") @db.UnsignedBigInt
+  skuVariant         SkuVariant    @relation(fields: [skuVariantId], references: [id])
+  requestedQuantity  Decimal       @map("requested_quantity") @db.Decimal(10, 3)
+  dispatchedQuantity Decimal?      @map("dispatched_quantity") @db.Decimal(10, 3)
+  receivedQuantity   Decimal?      @map("received_quantity") @db.Decimal(10, 3)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.DateTime(0)
+
+  @@map("stock_transfer_items")
+}
+
+model StockAdjustment {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  adjustmentNumber String    @unique @map("adjustment_number") @db.VarChar(50)
+  locationId       BigInt    @map("location_id") @db.UnsignedBigInt
+  location         Location  @relation(fields: [locationId], references: [id])
+  reason           String    @db.VarChar(255)
+  status           String    @db.VarChar(20)
+  notes            String?   @db.Text
+  createdBy        BigInt    @map("created_by") @db.UnsignedBigInt
+  approvedBy       BigInt?   @map("approved_by") @db.UnsignedBigInt
+  approvedAt       DateTime? @map("approved_at") @db.DateTime(0)
+  appliedAt        DateTime? @map("applied_at") @db.DateTime(0)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.DateTime(0)
+
+  items StockAdjustmentItem[]
+
+  @@map("stock_adjustments")
+}
+
+model StockAdjustmentItem {
+  id             BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  adjustmentId   BigInt          @map("adjustment_id") @db.UnsignedBigInt
+  adjustment     StockAdjustment @relation(fields: [adjustmentId], references: [id])
+  skuVariantId   BigInt          @map("sku_variant_id") @db.UnsignedBigInt
+  skuVariant     SkuVariant      @relation(fields: [skuVariantId], references: [id])
+  quantityBefore Decimal         @map("quantity_before") @db.Decimal(10, 3)
+  quantityChange Decimal         @map("quantity_change") @db.Decimal(10, 3)
+  quantityAfter  Decimal         @map("quantity_after") @db.Decimal(10, 3)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.DateTime(0)
+
+  @@map("stock_adjustment_items")
+}
+
+model PurchaseReturn {
+  id             BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  returnNumber   String             @unique @map("return_number") @db.VarChar(50)
+  supplierId     BigInt             @map("supplier_id") @db.UnsignedBigInt
+  supplier       Supplier           @relation(fields: [supplierId], references: [id])
+  fromLocationId BigInt             @map("from_location_id") @db.UnsignedBigInt
+  fromLocation   Location           @relation(fields: [fromLocationId], references: [id])
+  grnId          BigInt?            @map("grn_id") @db.UnsignedBigInt
+  grn            GoodsReceivedNote? @relation(fields: [grnId], references: [id])
+  reason         String             @db.Text
+  status         String             @db.VarChar(20)
+  notes          String?            @db.Text
+  createdBy      BigInt             @map("created_by") @db.UnsignedBigInt
+  createdAt      DateTime           @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.DateTime(0)
+
+  items PurchaseReturnItem[]
+
+  @@map("purchase_returns")
+}
+
+model PurchaseReturnItem {
+  id               BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  purchaseReturnId BigInt         @map("purchase_return_id") @db.UnsignedBigInt
+  purchaseReturn   PurchaseReturn @relation(fields: [purchaseReturnId], references: [id])
+  skuVariantId     BigInt         @map("sku_variant_id") @db.UnsignedBigInt
+  skuVariant       SkuVariant     @relation(fields: [skuVariantId], references: [id])
+  quantity         Decimal        @db.Decimal(10, 3)
+  unitCost         Decimal        @map("unit_cost") @db.Decimal(10, 2)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.DateTime(0)
+
+  @@map("purchase_return_items")
+}
+
+model LedgerEntry {
+  id             BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  skuVariantId   BigInt     @map("sku_variant_id") @db.UnsignedBigInt
+  skuVariant     SkuVariant @relation(fields: [skuVariantId], references: [id])
+  locationId     BigInt     @map("location_id") @db.UnsignedBigInt
+  location       Location   @relation(fields: [locationId], references: [id])
+  entryType      String     @map("entry_type") @db.VarChar(30)
+  quantity       Decimal    @db.Decimal(10, 3)
+  quantityBefore Decimal    @map("quantity_before") @db.Decimal(10, 3)
+  quantityAfter  Decimal    @map("quantity_after") @db.Decimal(10, 3)
+  referenceType  String     @map("reference_type") @db.VarChar(30)
+  referenceId    BigInt     @map("reference_id") @db.UnsignedBigInt
+  note           String?    @db.VarChar(500)
+  createdBy      BigInt     @map("created_by") @db.UnsignedBigInt
+  createdAt      DateTime   @default(now()) @map("created_at") @db.DateTime(0)
+
+  @@index([skuVariantId, createdAt])
+  @@index([locationId, createdAt])
+  @@index([referenceType, referenceId])
+  @@map("ledger_entries")
+}
+
+model DiscountRule {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name              String    @db.VarChar(150)
+  appliesTo         String    @map("applies_to") @db.VarChar(20)
+  productId         BigInt?   @map("product_id") @db.UnsignedBigInt
+  product           Product?  @relation(fields: [productId], references: [id])
+  categoryId        BigInt?   @map("category_id") @db.UnsignedBigInt
+  category          Category? @relation(fields: [categoryId], references: [id])
+  channel           String    @db.VarChar(20)
+  discountType      String    @map("discount_type") @db.VarChar(20)
+  discountValue     Decimal   @map("discount_value") @db.Decimal(10, 2)
+  minQuantity       Int?      @map("min_quantity")
+  minOrderValue     Decimal?  @map("min_order_value") @db.Decimal(10, 2)
+  maxDiscountAmount Decimal?  @map("max_discount_amount") @db.Decimal(10, 2)
+  validFrom         DateTime? @map("valid_from") @db.Date
+  validUntil        DateTime? @map("valid_until") @db.Date
+  isActive          Boolean   @default(true) @map("is_active")
+  createdBy         BigInt    @map("created_by") @db.UnsignedBigInt
+  createdAt         DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.DateTime(0)
+
+  @@map("discount_rules")
+}
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  userId     BigInt   @map("user_id") @db.UnsignedBigInt
+  action     String   @db.VarChar(100)
+  module     String   @db.VarChar(50)
+  entityType String   @map("entity_type") @db.VarChar(50)
+  entityId   BigInt?  @map("entity_id") @db.UnsignedBigInt
+  oldValue   Json?    @map("old_value")
+  newValue   Json?    @map("new_value")
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  userAgent  String?  @map("user_agent") @db.VarChar(300)
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(0)
+
+  @@index([createdAt])
+  @@map("audit_logs")
+}
