@@ -104,8 +104,10 @@ The project is structured as a monorepo, separating different phases and service
 For detailed technical specifications, refer to the following documents in the `Docs-and-planning` directory:
 
 - [Phase 1 Implementation Plan](Docs-and-planning/phase-1-backend-plan.md)
-- [Architecture Overview](Docs-and-planning/architecture.md) (if available)
-- [Database Schema](Docs-and-planning/database-schema.md) (if available)
+- [Backend Architecture](Docs-and-planning/other-docs/Backend-Architechture.md)
+- [Database Schema V1](Docs-and-planning/other-docs/Database-Schema-V1.md)
+- [POS Phase 2 Scope](Docs-and-planning/other-docs/Pos-Project-Phase2%20Scope.md)
+- [CRM Phase 1 Scope](Docs-and-planning/other-docs/Crm-Project-Phase1%20Scope.md)
 
 ---
 
